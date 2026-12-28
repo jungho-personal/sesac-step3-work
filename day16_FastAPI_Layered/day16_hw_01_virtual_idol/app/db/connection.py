@@ -50,6 +50,20 @@ CREATE TABLE IF NOT EXISTS memos (
     content TEXT NOT NULL,
     created_at TEXT NOT NULL  -- 한국 시각
 );
+CREATE TABLE IF NOT EXISTS chats (
+    chat_number INTEGER PRIMARY KEY,
+    user_number INTEGER NOT NULL REFERENCES users (user_number),
+    idol_number INTEGER NOT NULL REFERENCES idols (idol_number),
+    sender TEXT NOT NULL,  -- user 또는 idol
+    message TEXT NOT NULL,
+    photo_url TEXT,
+    created_at TEXT NOT NULL  -- 한국 시각
+);
+CREATE TABLE IF NOT EXISTS photos (
+    photo_number INTEGER PRIMARY KEY,
+    user_number INTEGER NOT NULL REFERENCES users (user_number),
+    day TEXT NOT NULL  -- 한국 날짜
+);
 """
 
 

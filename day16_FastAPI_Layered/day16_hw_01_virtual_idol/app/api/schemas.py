@@ -101,3 +101,25 @@ class Memo(BaseModel):
     idol_name: str
     content: str
     created_at: str
+
+
+class ChatRequest(BaseModel):
+    """아이돌에게 보내는 말입니다."""
+
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class ChatResponse(BaseModel):
+    """아이돌의 답입니다. 사진이 없으면 photo_url 은 null 입니다."""
+
+    answer: str
+    photo_url: str | None
+
+
+class Chat(BaseModel):
+    """지난 대화의 메시지 하나입니다."""
+
+    sender: Literal["user", "idol"]
+    message: str
+    photo_url: str | None
+    created_at: str

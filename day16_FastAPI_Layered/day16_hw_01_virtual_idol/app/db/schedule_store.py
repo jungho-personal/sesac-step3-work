@@ -46,3 +46,10 @@ def add_schedule(
     if added is None:
         return None
     return connection.execute(f"{SELECT_SCHEDULE} WHERE schedule_number = ?", (added["schedule_number"],)).fetchone()
+
+
+def find_upcoming_schedules(connection: sqlite3.Connection, idol_number: int, now: str) -> list[dict[str, Any]]:
+    """아이돌 한 명의 지금 이후 일정을 시각이 빠른 차례로 읽습니다."""
+    return connection.execute(
+        f"{SELECT_SCHEDULE} WHERE schedules.idol_number = ? AND starts_at >= ? ORDER BY starts_at", (idol_number, now)
+    ).fetchall()
