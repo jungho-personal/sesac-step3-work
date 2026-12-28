@@ -1,0 +1,8 @@
+# 뮤니의 라벤더색과 민트색
+[theme]
+base = "light"
+primaryColor = "#8E5BD0"
+backgroundColor = "#FCFAFF"
+secondaryBackgroundColor = "#E6F6EF"
+textColor = "#2E2545"
+baseRadius = "large"
