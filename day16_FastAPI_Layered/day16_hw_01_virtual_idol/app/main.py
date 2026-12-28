@@ -9,13 +9,16 @@ import logging
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from app.api import idols, schedules
+from app.api import auth, idols, manager, memos, schedules
 from app.core.config import PROFILES_DIR
 
 logging.basicConfig(level=logging.INFO)
 
 app = FastAPI(title="버추얼 아이돌 챗봇")
+app.include_router(auth.router)
 app.include_router(idols.router)
 app.include_router(schedules.router)
+app.include_router(memos.router)
+app.include_router(manager.router)
 
 app.mount("/profiles", StaticFiles(directory=PROFILES_DIR))  # 아이돌 프로필 사진

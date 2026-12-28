@@ -7,10 +7,21 @@ from typing import Annotated
 from fastapi import Depends
 
 from app.db.connection import open_connection, prepare_db
+from app.services import auth_service
 
 
-def get_connection(_: Annotated[None, Depends(prepare_db, scope="lifespan")]) -> Iterator[sqlite3.Connection]:
-    """요청마다 DB 연결을 열고, 요청이 끝나면 닫습니다. 표와 데이터는 서버가 켜질 때 prepare_db 가 한 번 준비합니다."""
+def prepare() -> None:
+    """서버가 켜질 때 한 번, 표와 데이터를 준비하고 매니저 계정을 만듭니다."""
+    prepare_db()
+    connection = open_connection()
+    try:
+        auth_service.create_manager(connection)
+    finally:
+        connection.close()
+
+
+def get_connection(_: Annotated[None, Depends(prepare, scope="lifespan")]) -> Iterator[sqlite3.Connection]:
+    """요청마다 DB 연결을 열고, 요청이 끝나면 닫습니다. 표와 데이터는 서버가 켜질 때 prepare 가 한 번 준비합니다."""
     connection = open_connection()
     try:
         yield connection

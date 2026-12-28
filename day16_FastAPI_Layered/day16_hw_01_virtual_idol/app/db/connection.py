@@ -31,6 +31,25 @@ CREATE TABLE IF NOT EXISTS schedules (
     starts_at TEXT NOT NULL,  -- 2027-01-05T20:00 형식의 한국 시각
     UNIQUE (idol_number, starts_at)
 );
+CREATE TABLE IF NOT EXISTS users (
+    user_number INTEGER PRIMARY KEY,
+    login_id TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    nickname TEXT NOT NULL,
+    role TEXT NOT NULL  -- fan 또는 manager
+);
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_number INTEGER NOT NULL REFERENCES users (user_number),
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS memos (
+    memo_number INTEGER PRIMARY KEY,
+    user_number INTEGER NOT NULL REFERENCES users (user_number),
+    idol_number INTEGER NOT NULL REFERENCES idols (idol_number),
+    content TEXT NOT NULL,
+    created_at TEXT NOT NULL  -- 한국 시각
+);
 """
 
 
