@@ -1,0 +1,142 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>버추얼 아이돌 챗봇 API 명세</title><style>
+:root{--ink:#20263b;--muted:#59647a;--line:#dce2ec}*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:#f4f6fa;color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Malgun Gothic",sans-serif}
+main{max-width:1080px;margin:auto;padding:36px 22px 80px}h1{font-size:2.2rem;line-height:1.25;margin:0 0 20px}h2{font-size:1.5rem;margin:0}h3{font-size:1.1rem;margin:0}
+nav,.common,.card{background:#fff;border:1px solid var(--line);border-radius:14px}nav{padding:18px 22px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:10px}
+nav a{padding:8px 14px;border-radius:9px;background:#eef1ff;color:#3340a0;text-decoration:none;font-weight:700}.common{padding:16px 24px}.common ul{margin:0;padding-left:20px}
+section{margin-top:38px;scroll-margin-top:20px}.head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}.muted{color:var(--muted)}
+.card{padding:20px 22px;margin:12px 0}.todo{border:2px solid #e08a00}.badge{background:#fff1d6;color:#8a5300;border-radius:6px;padding:3px 9px;font-weight:700;font-size:.85rem;margin-left:8px}
+.end{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 14px}.method{color:#fff;font-weight:800;font-size:.82rem;padding:4px 10px;border-radius:6px}
+.GET{background:#087c68}.POST{background:#315fc1}.PATCH{background:#a15c00}.DELETE{background:#bd3d4b}code{font-family:ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}.cols>div{min-width:0}.label{font-weight:700;font-size:.9rem;margin:0 0 6px}.cols p{margin:0 0 8px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7fb;border:1px solid #e6eaf1;border-radius:9px;padding:12px;margin:0;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.status{margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--line)}.status table{border-collapse:collapse}.status td{padding:2px 14px 2px 0;vertical-align:top}.status td:first-child{font-weight:700}
+@media(max-width:680px){.cols{grid-template-columns:1fr}main{padding:22px 14px 60px}}
+</style></head><body><main><h1>버추얼 아이돌 챗봇 API 명세</h1><nav aria-label="라우터 목록"><a href="#auth">회원 3</a><a href="#idols">아이돌 2</a><a href="#schedules">일정 1</a><a href="#chats">대화 2</a><a href="#memos">메모 2</a><a href="#manager">매니저 1</a></nav>
+<div class="common"><ul><li>서버 주소는 <code>http://127.0.0.1:8000</code> 이고, 요청 본문과 응답은 JSON 입니다</li><li>로그인이 필요한 요청은 <code>POST /login</code> 으로 받은 토큰을 헤더 <code>Authorization: Bearer 토큰</code> 에 넣어 보냅니다. 토큰은 1시간 뒤 만료됩니다</li><li>회원의 역할은 팬(<code>fan</code>)과 매니저(<code>manager</code>)입니다. 가입한 회원은 모두 팬이고, 매니저 계정은 서버가 켜질 때 만듭니다</li><li>오류 응답의 <code>detail</code> 에는 이유가 들어 있습니다</li><li>시각은 모두 한국 시각입니다</li><li><code>image_url</code> 과 <code>photo_url</code> 은 서버 주소 뒤에 붙여 브라우저에서 엽니다. 프로필 사진은 <code>/profiles/</code>, 팬에게 보낸 사진은 <code>/photos/</code> 로 시작하고, 없는 파일은 404 입니다</li></ul></div>
+<section id="auth"><div class="head"><h2>회원</h2><code class="muted">app/api/auth.py</code></div>
+<article class="card"><h3>회원 가입</h3><div class="end"><span class="method POST">POST</span><code>/signup</code><span class="muted">누구나</span></div><div class="cols"><div><p class="label">요청</p><p>본문: <code>login_id</code>(영문 소문자와 숫자 3~20자), <code>password</code>(8~50자), <code>nickname</code>(1~20자, 공백만 있으면 안 됨)</p><pre>POST /signup
+
+{
+  &quot;login_id&quot;: &quot;fan01&quot;,
+  &quot;password&quot;: &quot;fan01pass&quot;,
+  &quot;nickname&quot;: &quot;콜라덕후&quot;
+}</pre></div><div><p class="label">응답</p><p><code>login_id</code>, <code>nickname</code>, <code>role</code></p><pre>{
+  &quot;login_id&quot;: &quot;fan01&quot;,
+  &quot;nickname&quot;: &quot;콜라덕후&quot;,
+  &quot;role&quot;: &quot;fan&quot;
+}</pre></div></div><div class="status"><p class="label">상태 코드와 돌려주는 때</p><table><tr><td>201</td><td>가입함</td></tr><tr><td>409</td><td>이미 있는 아이디</td></tr><tr><td>422</td><td>값이 비었거나 형식이 틀림</td></tr></table></div></article>
+<article class="card"><h3>로그인하고 토큰 받기</h3><div class="end"><span class="method POST">POST</span><code>/login</code><span class="muted">누구나</span></div><div class="cols"><div><p class="label">요청</p><p>본문: <code>login_id</code>, <code>password</code></p><pre>POST /login
+
+{
+  &quot;login_id&quot;: &quot;fan01&quot;,
+  &quot;password&quot;: &quot;fan01pass&quot;
+}</pre></div><div><p class="label">응답</p><p><code>token</code></p><pre>{
+  &quot;token&quot;: &quot;발급된 토큰&quot;
+}</pre></div></div><div class="status"><p class="label">상태 코드와 돌려주는 때</p><table><tr><td>200</td><td>성공</td></tr><tr><td>401</td><td>아이디 또는 비밀번호가 틀림</td></tr><tr><td>422</td><td>값이 비었음</td></tr></table></div></article>
+<article class="card"><h3>내 닉네임과 역할 보기</h3><div class="end"><span class="method GET">GET</span><code>/me</code><span class="muted">로그인한 회원</span></div><div class="cols"><div><p class="label">요청</p><p>헤더: 토큰</p><pre>GET /me
+Authorization: Bearer 토큰</pre></div><div><p class="label">응답</p><p><code>login_id</code>, <code>nickname</code>, <code>role</code>(<code>fan</code> 또는 <code>manager</code>)</p><pre>{
+  &quot;login_id&quot;: &quot;fan01&quot;,
+  &quot;nickname&quot;: &quot;콜라덕후&quot;,
+  &quot;role&quot;: &quot;fan&quot;
+}</pre></div></div><div class="status"><p class="label">상태 코드와 돌려주는 때</p><table><tr><td>200</td><td>성공</td></tr><tr><td>401</td><td>토큰이 없거나 틀리거나 만료됨</td></tr></table></div></article>
+</section>
+<section id="idols"><div class="head"><h2>아이돌</h2><code class="muted">app/api/idols.py</code></div>
+<article class="card"><h3>아이돌 목록 보기</h3><div class="end"><span class="method GET">GET</span><code>/idols</code><span class="muted">누구나</span></div><div class="cols"><div><p class="label">요청</p><p>없음</p><pre>GET /idols</pre></div><div><p class="label">응답</p><p>목록. <code>idol_number</code>, <code>name</code>, <code>catchphrase</code>, <code>image_url</code></p><pre>[
+  {
+    &quot;idol_number&quot;: 4,
+    &quot;name&quot;: &quot;뮤니&quot;,
+    &quot;catchphrase&quot;: &quot;ㅋㅋㅋㅋ 이거 완전 나 아님? ㅇㅇ 그런 거 같음&quot;,
+    &quot;image_url&quot;: &quot;/profiles/my_idol.png&quot;
+  },
+  &quot;...&quot;
+]</pre></div></div><div class="status"><p class="label">상태 코드와 돌려주는 때</p><table><tr><td>200</td><td>성공</td></tr></table></div></article>
+<article class="card"><h3>아이돌 한 명의 프로필과 사진 주소 보기</h3><div class="end"><span class="method GET">GET</span><code>/idols/{idol_number}</code><span class="muted">누구나</span></div><div class="cols"><div><p class="label">요청</p><p>경로: <code>idol_number</code></p><pre>GET /idols/1</pre></div><div><p class="label">응답</p><p><code>idol_number</code>, <code>name</code>, <code>age</code>, <code>personality</code>, <code>speaking_style</code>, <code>world</code>, <code>look</code>, <code>likes</code>, <code>catchphrase</code>, <code>image_url</code></p><pre>{
+  &quot;idol_number&quot;: 1,
+  &quot;name&quot;: &quot;루미&quot;,
+  &quot;age&quot;: 23,
+  &quot;personality&quot;: &quot;차분하고 다정하다. 팬의 하루를 먼저 물어본다&quot;,
+  &quot;speaking_style&quot;: &quot;부드러운 반말. 문장 끝에 가끔 &#x27;응!&#x27;을 붙인다&quot;,
+  &quot;world&quot;: &quot;달빛 방송국에서 새벽 라디오를 진행하는 메인 보컬&quot;,
+  &quot;look&quot;: &quot;짙은 남색 단발머리, 초승달 머리핀, 목까지 단추를 채운 별무늬 남색 재킷과 긴 바지&quot;,
+  &quot;likes&quot;: [
+    &quot;새벽 산책&quot;,
+    &quot;따뜻한 우유&quot;,
+    &quot;편지&quot;
+  ],
+  &quot;catchphrase&quot;: &quot;오늘도 달빛 켜 둘게&quot;,
+  &quot;image_url&quot;: &quot;/profiles/1.png&quot;
+}</pre></div></div><div class="status"><p class="label">상태 코드와 돌려주는 때</p><table><tr><td>200</td><td>성공</td></tr><tr><td>404</td><td>없는 아이돌</td></tr><tr><td>422</td><td>번호가 숫자가 아님</td></tr></table></div></article>
+</section>
+<section id="schedules"><div class="head"><h2>일정</h2><code class="muted">app/api/schedules.py</code></div>
+<article class="card"><h3>일정 목록 보기. 아이돌과 달로 골라 보기</h3><div class="end"><span class="method GET">GET</span><code>/schedules</code><span class="muted">누구나</span></div><div class="cols"><div><p class="label">요청</p><p>쿼리(둘 다 선택): <code>idol_number</code>, <code>month</code>(<code>2027-01</code> 형식)</p><pre>GET /schedules?idol_number=1&amp;month=2027-01</pre></div><div><p class="label">응답</p><p>시각이 빠른 차례의 목록. <code>schedule_number</code>, <code>idol_number</code>, <code>idol_name</code>, <code>title</code>, <code>kind</code>, <code>starts_at</code></p><pre>[
+  {
+    &quot;schedule_number&quot;: 4,
+    &quot;idol_number&quot;: 1,
+    &quot;idol_name&quot;: &quot;루미&quot;,
+    &quot;title&quot;: &quot;온라인 팬미팅&quot;,
+    &quot;kind&quot;: &quot;팬미팅&quot;,
+    &quot;starts_at&quot;: &quot;2027-01-09T19:00&quot;
+  },
+  &quot;...&quot;
+]</pre></div></div><div class="status"><p class="label">상태 코드와 돌려주는 때</p><table><tr><td>200</td><td>성공. 맞는 일정이 없거나 없는 아이돌이면 빈 목록</td></tr><tr><td>422</td><td><code>month</code> 의 형식이 틀림(예: <code>1월</code>, <code>2027-13</code>), <code>idol_number</code> 가 숫자가 아님</td></tr></table></div></article>
+</section>
+<section id="chats"><div class="head"><h2>대화</h2><code class="muted">app/api/chats.py</code></div>
+<article class="card"><h3>고른 아이돌에게 말을 보내고 답과 사진 주소 받기</h3><div class="end"><span class="method POST">POST</span><code>/idols/{idol_number}/chats</code><span class="muted">로그인한 회원</span></div><div class="cols"><div><p class="label">요청</p><p>헤더: 토큰, 경로: <code>idol_number</code>, 본문: <code>message</code>(1~500자, 공백만 있으면 안 됨)</p><pre>POST /idols/4/chats
+Authorization: Bearer 토큰
+
+{
+  &quot;message&quot;: &quot;다음 라이브 언제야?&quot;
+}</pre></div><div><p class="label">응답</p><p><code>answer</code>, <code>photo_url</code>(사진이 없으면 <code>null</code>)</p><pre>{
+  &quot;answer&quot;: &quot;아이돌의 답&quot;,
+  &quot;photo_url&quot;: null
+}</pre></div></div><div class="status"><p class="label">상태 코드와 돌려주는 때</p><table><tr><td>200</td><td>성공. 하루 사진 세 장을 다 받았으면 답으로 알리고 <code>photo_url</code> 은 <code>null</code></td></tr><tr><td>401</td><td>토큰이 없거나 틀리거나 만료됨</td></tr><tr><td>404</td><td>없는 아이돌</td></tr><tr><td>422</td><td>말이 비었거나 공백만 있음, 500자를 넘음, 번호가 숫자가 아님</td></tr><tr><td>502</td><td>AI 모델이 답하지 못함</td></tr></table></div></article>
+<article class="card"><h3>고른 아이돌과 나눈 대화와 받은 사진 보기</h3><div class="end"><span class="method GET">GET</span><code>/idols/{idol_number}/chats</code><span class="muted">로그인한 회원</span></div><div class="cols"><div><p class="label">요청</p><p>헤더: 토큰, 경로: <code>idol_number</code></p><pre>GET /idols/4/chats
+Authorization: Bearer 토큰</pre></div><div><p class="label">응답</p><p>오래된 차례의 목록. <code>sender</code>(<code>user</code> 또는 <code>idol</code>), <code>message</code>, <code>photo_url</code>, <code>created_at</code></p><pre>[
+  {
+    &quot;sender&quot;: &quot;user&quot;,
+    &quot;message&quot;: &quot;사진 보내 줘&quot;,
+    &quot;photo_url&quot;: null,
+    &quot;created_at&quot;: &quot;2026-12-29T20:10:00&quot;
+  },
+  {
+    &quot;sender&quot;: &quot;idol&quot;,
+    &quot;message&quot;: &quot;아이돌의 답&quot;,
+    &quot;photo_url&quot;: &quot;/photos/짐작할-수-없는-이름.png&quot;,
+    &quot;created_at&quot;: &quot;2026-12-29T20:11:00&quot;
+  }
+]</pre></div></div><div class="status"><p class="label">상태 코드와 돌려주는 때</p><table><tr><td>200</td><td>성공. 대화가 없으면 빈 목록</td></tr><tr><td>401</td><td>토큰이 없거나 틀리거나 만료됨</td></tr><tr><td>404</td><td>없는 아이돌</td></tr><tr><td>422</td><td>번호가 숫자가 아님</td></tr></table></div></article>
+</section>
+<section id="memos"><div class="head"><h2>메모</h2><code class="muted">app/api/memos.py</code></div>
+<article class="card"><h3>아이돌이 나에 대해 남긴 메모 보기</h3><div class="end"><span class="method GET">GET</span><code>/memos</code><span class="muted">로그인한 회원</span></div><div class="cols"><div><p class="label">요청</p><p>헤더: 토큰</p><pre>GET /memos
+Authorization: Bearer 토큰</pre></div><div><p class="label">응답</p><p>목록. <code>memo_number</code>, <code>idol_number</code>, <code>idol_name</code>, <code>content</code>, <code>created_at</code></p><pre>[
+  {
+    &quot;memo_number&quot;: 1,
+    &quot;idol_number&quot;: 4,
+    &quot;idol_name&quot;: &quot;뮤니&quot;,
+    &quot;content&quot;: &quot;다음 주에 면접을 본다&quot;,
+    &quot;created_at&quot;: &quot;2026-12-29T20:05:00&quot;
+  }
+]</pre></div></div><div class="status"><p class="label">상태 코드와 돌려주는 때</p><table><tr><td>200</td><td>성공. 메모가 없으면 빈 목록</td></tr><tr><td>401</td><td>토큰이 없거나 틀리거나 만료됨</td></tr></table></div></article>
+<article class="card"><h3>메모 지우기</h3><div class="end"><span class="method DELETE">DELETE</span><code>/memos/{memo_number}</code><span class="muted">로그인한 회원</span></div><div class="cols"><div><p class="label">요청</p><p>헤더: 토큰, 경로: <code>memo_number</code></p><pre>DELETE /memos/1
+Authorization: Bearer 토큰</pre></div><div><p class="label">응답</p><p>본문 없음</p><pre>(본문 없음)</pre></div></div><div class="status"><p class="label">상태 코드와 돌려주는 때</p><table><tr><td>204</td><td>지움</td></tr><tr><td>401</td><td>토큰이 없거나 틀리거나 만료됨</td></tr><tr><td>404</td><td>없는 메모, 다른 팬의 메모</td></tr><tr><td>422</td><td>번호가 숫자가 아님</td></tr></table></div></article>
+</section>
+<section id="manager"><div class="head"><h2>매니저</h2><code class="muted">app/api/manager.py</code></div>
+<article class="card"><h3>일정 등록하기</h3><div class="end"><span class="method POST">POST</span><code>/manager/schedules</code><span class="muted">매니저</span></div><div class="cols"><div><p class="label">요청</p><p>헤더: 토큰, 본문: <code>idol_number</code>, <code>title</code>(1~50자, 공백만 있으면 안 됨), <code>kind</code>(라이브 방송, 팬미팅, 신곡 공개), <code>starts_at</code>(<code>2027-01-05T20:00</code> 형식의 한국 시각)</p><pre>POST /manager/schedules
+Authorization: Bearer 토큰
+
+{
+  &quot;idol_number&quot;: 4,
+  &quot;title&quot;: &quot;심야 유머글 낭독회&quot;,
+  &quot;kind&quot;: &quot;라이브 방송&quot;,
+  &quot;starts_at&quot;: &quot;2027-01-05T20:00&quot;
+}</pre></div><div><p class="label">응답</p><p>등록한 일정. <code>schedule_number</code>, <code>idol_number</code>, <code>idol_name</code>, <code>title</code>, <code>kind</code>, <code>starts_at</code></p><pre>{
+  &quot;schedule_number&quot;: 11,
+  &quot;idol_number&quot;: 4,
+  &quot;idol_name&quot;: &quot;뮤니&quot;,
+  &quot;title&quot;: &quot;심야 유머글 낭독회&quot;,
+  &quot;kind&quot;: &quot;라이브 방송&quot;,
+  &quot;starts_at&quot;: &quot;2027-01-05T20:00&quot;
+}</pre></div></div><div class="status"><p class="label">상태 코드와 돌려주는 때</p><table><tr><td>201</td><td>등록함</td></tr><tr><td>401</td><td>토큰이 없거나 틀리거나 만료됨</td></tr><tr><td>403</td><td>매니저가 아님</td></tr><tr><td>404</td><td>없는 아이돌</td></tr><tr><td>409</td><td>그 아이돌의 같은 시각에 이미 일정이 있음</td></tr><tr><td>422</td><td>값이 비었거나, 종류나 시각의 형식이 틀림(예: <code>내일</code>)</td></tr></table></div></article>
+</section>
+</main></body></html>
