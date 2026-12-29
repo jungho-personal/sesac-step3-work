@@ -92,9 +92,20 @@ with history:
         with st.chat_message("user"):
             st.text(message)
         with st.chat_message("assistant", avatar=avatar):
-            st.image(pose(idol, 2), width=160)
-            with st.spinner(f"{idol['name']}의 답을 기다리는 중. 사진을 부탁했다면 1분쯤 걸립니다", show_time=True):
-                response = api_client.send_message(idol_number, message)
-        if response.status_code != 200:
-            failed[idol_number] = {"message": message, "reason": api_client.error_text(response)}
-        st.rerun()  # 저장된 대화와 새 메모를 다시 읽어 그립니다
+            answer_box = st.empty()  # 기다리는 사진을 보여 주다가, 글이 나오면 같은 자리를 글로 바꿉니다
+            answer_box.image(pose(idol, 2), width=160)
+            status_box = st.status(f"{idol['name']}가 답하는 중", expanded=True)  # 지금 하는 일을 쌓습니다
+            st.caption("기다리는 동안 다른 버튼을 누르거나 새로 고치면 답이 사라집니다. 사진은 1분쯤 걸립니다.")
+        answer, name, reason = "", "", "답을 끝까지 받지 못했습니다. 다시 보내 주세요."
+        with status_box, st.spinner("지난 시간", show_time=True):
+            for name, data in api_client.stream_message(idol_number, message):
+                if name == "status":
+                    status_box.write(data["text"])
+                elif name == "token":
+                    answer += data["text"]
+                    answer_box.text(answer)
+                elif name == "error":
+                    reason = data["text"]
+        if name != "done":  # 답을 만들다 오류가 나면 done 없이 끝납니다
+            failed[idol_number] = {"message": message, "reason": reason}
+        st.rerun()  # 저장된 대화와 사진, 새 메모를 다시 읽어 그립니다
