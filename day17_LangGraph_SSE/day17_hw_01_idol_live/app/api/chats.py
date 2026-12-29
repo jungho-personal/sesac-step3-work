@@ -1,8 +1,11 @@
 """API 계층: 대화 엔드포인트입니다. 로그인한 회원이 자기 대화만 봅니다."""
 
+import json
+from collections.abc import AsyncIterable
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.sse import EventSourceResponse, ServerSentEvent
 
 from app.api.deps import UserDep
 from app.api.schemas import Chat, ChatRequest, ChatResponse
@@ -36,6 +39,15 @@ def send_message(
     if reply is None:
         raise HTTPException(status_code=502, detail="아이돌이 지금 답하지 못했습니다. 잠시 뒤 다시 보내 주세요.")
     return reply
+
+
+@router.post("/stream", response_class=EventSourceResponse)
+async def stream_message(
+    request: ChatRequest, idol: IdolDep, user: UserDep, connection: ConnectionDep, agent: AgentDep
+) -> AsyncIterable[ServerSentEvent]:
+    """아이돌에게 말을 보내고 답을 SSE 이벤트로 받습니다. status(지금 하는 일), token(답의 글), done(끝과 사진 주소) 순서입니다."""
+    async for name, data in chat_service.stream_message(agent, connection, user["user_number"], idol, request.message):
+        yield ServerSentEvent(event=name, raw_data=json.dumps(data, ensure_ascii=False))
 
 
 @router.get("", response_model=list[Chat])
